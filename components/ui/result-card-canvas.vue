@@ -184,32 +184,53 @@
 				return new Promise(function (resolve) {
 					// 2d 节点可用：走新版导出
 					if (self.canvasNode) {
-						try {
-							uni.canvasToTempFilePath(
-								{
-									canvas: self.canvasNode,
-									fileType: 'png',
-									// 输出：2 倍图，分享出去不发虚
-									destWidth: CARD_SIZE.width * 2,
-									destHeight: CARD_SIZE.height * 2,
-									success(res) {
-										resolve(res.tempFilePath || '')
-									},
-									fail() {
-										// 新版失败再试旧接口，绝不直接判死
-										self.exportLegacy(resolve)
-									}
-								},
-								self
-							)
-						} catch (e) {
-							self.exportLegacy(resolve)
-						}
+						self._export2d(resolve)
 						return
 					}
-					// 没有 2d 节点：走旧接口导出
-					self.exportLegacy(resolve)
+					/*
+					 * canvas 还没画完（玩家一进结果页就点保存，而 draw() 的
+					 * 异步回调还没回来）时 canvasNode 仍是 null。以前这里直接
+					 * 退化到旧接口 exportLegacy，但 canvas 是 type="2d"，
+					 * 旧接口用 canvasId 导出会得到一张空图 —— 表现就是
+					 * 「本地(H5)能保存、小程序保存失败」。
+					 *
+					 * 这里改成：先补一次 draw()，等它拿到 2d 节点后再走新版导出；
+					 * 若仍拿不到节点，才退旧接口兜底。
+					 */
+					self.draw()
+					setTimeout(function () {
+						if (self.canvasNode) {
+							self._export2d(resolve)
+						} else {
+							self.exportLegacy(resolve)
+						}
+					}, 80)
 				})
+			},
+			/** 2d 节点导出，独立出来供上面复用 */
+			_export2d(resolve) {
+				const self = this
+				try {
+					uni.canvasToTempFilePath(
+						{
+							canvas: self.canvasNode,
+							fileType: 'png',
+							// 输出：2 倍图，分享出去不发虚
+							destWidth: CARD_SIZE.width * 2,
+							destHeight: CARD_SIZE.height * 2,
+							success(res) {
+								resolve(res.tempFilePath || '')
+							},
+							fail() {
+								// 新版失败再试旧接口，绝不直接判死
+								self.exportLegacy(resolve)
+							}
+						},
+						self
+					)
+				} catch (e) {
+					self.exportLegacy(resolve)
+				}
 			},
 			/** 旧接口（canvas-id）导出，作为 2d 导出失败 / 节点缺失时的兜底 */
 			exportLegacy(resolve) {

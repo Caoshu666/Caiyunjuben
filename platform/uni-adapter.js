@@ -260,9 +260,11 @@ UniAdapter.prototype.saveFile = function (filePath, filename) {
         resolve(true);
       },
       fail: function (err) {
-        // 用户拒过权限后系统不会再弹窗，必须引导去设置页，否则就是静默失败
-        const msg = (err && err.errMsg) || '';
-        if (msg.indexOf('auth deny') >= 0 || msg.indexOf('authorize') >= 0) {
+        // 用户拒过权限后系统不会再弹窗，必须引导去设置页，否则就是静默失败。
+        // errMsg 的写法在不同基础库里不一样，统一小写后按关键词判断更稳：
+        //   auth deny / auth denied / fail:auth deny / fail auth deny 等
+        const msg = ((err && err.errMsg) || '').toLowerCase();
+        if (msg.indexOf('auth') >= 0 && (msg.indexOf('deny') >= 0 || msg.indexOf('denied') >= 0)) {
           uni.showModal({
             title: '需要相册权限',
             content: '保存结果卡需要你授权访问相册，去设置里打开？',
@@ -271,6 +273,13 @@ UniAdapter.prototype.saveFile = function (filePath, filename) {
               if (m.confirm) uni.openSetting({});
             }
           });
+        } else if (msg.indexOf('cancel') >= 0) {
+          // 用户在授权弹窗里点了取消：不算失败，也不强拉设置页，静默即可
+          resolve(false);
+          return;
+        } else {
+          // 其它未知失败，日志留痕，方便线上定位
+          if (typeof console !== 'undefined') console.error('[WS] 保存相册失败', err);
         }
         resolve(false);
       }

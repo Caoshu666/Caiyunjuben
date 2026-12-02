@@ -779,6 +779,30 @@
     this.state.result = null;
     this.state.revealed = false;
     this.state.codexFocus = null;
+
+    /*
+     * 彻底清掉「局中」的残局状态。
+     *
+     * 起因：玩到一半退出小程序，再从别人分享的链接进来时是【热启动】——
+     * 进程没重启，单例引擎还揣着上一局的 quiz / choiceStack / lastPick 等
+     * 残局对象。以前 goHome 只改 phase，这些对象原样残留。一旦某个依赖
+     * currentEvent / quiz 的界面（阶段、结算、结局、结果）在切回首页的瞬间
+     * 仍在求值，就可能读到 null 抛异常，把整页渲染打断 —— 表现就是
+     * 「点进分享链接后所有按钮都点不动」。
+     *
+     * 这里统一清空：阶段进度在存档里，回首页会显示「继续上次的人生」，
+     * 玩家点一下就能接着玩，进度不丢。
+     */
+    this.quiz = null;
+    this.choiceStack = [];
+    this.state.lastPick = -1;
+    this.state.stageSnapshot = null;
+    this.state.currentEvent = null;
+    this.state.finalResult = null;
+    this.state.stageRating = null;
+    this.state.reviveUsed = false;
+    this.state.newUnlocks = [];
+
     this.emit('change');
   };
 

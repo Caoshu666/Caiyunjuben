@@ -2,8 +2,8 @@
     "name" : "财富模拟器",
     "appid" : "__UNI__5BFB6D9",
     "description" : "先测人格，再过一局人生的财运剧本小游戏",
-    "versionName" : "1.3.0",
-    "versionCode" : "130",
+    "versionName" : "1.3.1",
+    "versionCode" : "131",
     "transformPx" : false,
     /* 5+App特有相关 */
     "app-plus" : {
@@ -96,6 +96,14 @@
     "mp-weixin" : {
         /* ← 上线前改成本人小程序的 AppID；当前留空表示用测试号预览 */
         "appid" : "wx691cf5f5f633f0f1",
+        /* 结果卡保存到相册需要的权限及用途文案。缺了它，首次保存时微信
+           不会弹出授权框，saveImageToPhotosAlbum 直接 fail —— 表现为
+           「本地(H5)能保存、小程序提示保存失败」。 */
+        "permission" : {
+            "scope.writePhotosAlbum" : {
+                "desc" : "用于把结果卡保存到相册，方便你分享给朋友"
+            }
+        },
         "setting" : {
             "urlCheck" : false,
             /* 关闭 ES6 转 ES5 以外的额外编译，保持与 uni-app 编译产物一致 */

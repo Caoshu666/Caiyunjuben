@@ -1,4 +1,21 @@
 <script>
+	import { useGame } from './composables/useGame.js'
+
+	/** 把「回到首页」的兜底逻辑抽出来，页面级 onShow 与 App 级 onShow 共用同一套判断 */
+	function resetToHomeOnEnter() {
+		try {
+			const g = useGame()
+			const ph = g.state && g.state.phase
+			// 隐私页 / 首屏加载 / 已经在首页时都不用动；
+			// 其余（答题、建号、阶段、结算、结局、结果、图鉴）一律收回首页
+			if (ph && ph !== 'boot' && ph !== 'privacy' && ph !== 'home') {
+				g.actions.goHome()
+			}
+		} catch (e) {
+			/* 引擎还没就绪时忽略，等页面 onShow 再处理 */
+		}
+	}
+
 	export default {
 		onLaunch: function () {
 			// 引擎的初始化放在 composables/useGame.js 里按需触发，
@@ -8,7 +25,15 @@
 			}
 		},
 		onShow: function () {
-			// 回到前台时无需特殊处理：游戏状态全在内存 + 本地存档里
+			/*
+			 * 每次进入 / 回到小程序都收回到首页。
+			 *
+			 * 玩到一半退出、再从别的链接打开时，热启动不会重建页面，单例里的
+			 * 游戏状态还停在上一局的残局（阶段 / 结算页）—— 表现就是「没回首页，
+			 * 而且所有按钮都点不动」。统一收回首页后，残局被替换成干净的首页，
+			 * 同时进度不丢：阶段进度在存档里，首页会显示「继续上次的人生」。
+			 */
+			resetToHomeOnEnter()
 		},
 		onHide: function () {
 			// 退到后台时引擎已经在每次抉择后写过存档，这里不用再存一次

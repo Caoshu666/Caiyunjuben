@@ -84,6 +84,33 @@
 		 * 小程序端的分享内容必须在页面层声明，子组件里写不生效。
 		 * 文案与结果页的「分享给朋友」按钮共用同一个构造函数，保证两处一致。
 		 */
+		/**
+		 * 每次进入 / 回到页面都收回到首页。
+		 *
+		 * 起因：玩到一半退出小程序，再从别的链接打开时，热启动并不会重建页面，
+		 * useGame() 单例里的状态还停在上一局的残局（阶段 / 结算页），于是：
+		 *   1) 没有回到首页；
+		 *   2) 残局界面在部分端会失去交互，所有按钮都点不动。
+		 * 这里统一收回到首页即可。进度不会丢 —— 阶段进度存在存档里，首页会
+		 * 多出「继续上次的人生」，点一下就能接着玩。
+		 *
+		 * 隐私页不在此列：没同意过协议的人必须照常看到隐私页，不能被跳过。
+		 */
+		onShow() {
+			try {
+				const g = useGame()
+				const ph = g.state && g.state.phase
+				if (ph && ph !== 'boot' && ph !== 'privacy' && ph !== 'home') {
+					g.actions.goHome()
+				}
+			} catch (e) {
+				/*
+				 * 热启动（从分享链接进来）时引擎可能还在残局，goHome 若抛错
+				 * 绝不能把整页渲染打断。兜底吞掉，宁可停在旧界面也不白屏。
+				 */
+				if (typeof console !== 'undefined') console.error('[WS] onShow 收回首页失败', e)
+			}
+		},
 		onShareAppMessage() {
 			const g = useGame()
 			const r = g.state.finalResult
